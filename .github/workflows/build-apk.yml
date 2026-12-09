@@ -1,0 +1,46 @@
+name: Build Refocus APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Python for 3D Depth AI Model Bundling
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Download & Verify Depth Anything V2 3D AI Model
+        run: |
+          pip install --quiet onnxruntime numpy
+          python3 scripts/fetch_depth_model.py
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build Debug APK
+        run: gradle assembleDebug --no-daemon
+
+      - name: Upload Refocus APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Refocus-SAROTECH-v3.0.0
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          
